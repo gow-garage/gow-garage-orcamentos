@@ -21,7 +21,7 @@ usando **GitOps**: vocês só dão `git push` — ninguém roda `kubectl`.
 | Tela (rede do escritório) | http://garage.172.17.1.45.nip.io/orcamentos/ |
 | API | `https://academy.gowsolucoes.dev/orcamentos/api/...` |
 | Swagger | https://academy.gowsolucoes.dev/orcamentos/swagger |
-| Endereço **interno** (outros módulos chamam) | `http://api.orcamentos.svc` |
+| Endereço **interno** (outros módulos chamam) | `http://gow-garage-orcamentos-api.orcamentos.svc` |
 | Login no portal | https://academy.gowsolucoes.dev/ — usuário `grupo3` |
 | Argo CD (só escritório) | http://argocd.172.17.1.45.nip.io — usuário `orcamentos` |
 | Grafana (só escritório) | http://grafana.172.17.1.45.nip.io — sem login (somente leitura) |
@@ -39,7 +39,7 @@ Senhas: com a organização (papel ou mensagem direta).
                           ▼
                  Argo CD (no cluster) lê k8s/ e aplica no namespace "orcamentos"
                           ▼
- navegador ─► Traefik ─► Ingress /orcamentos ─► Service "api" :80 ─► pods :8080
+ navegador ─► Traefik ─► Ingress /orcamentos ─► Service "gow-garage-orcamentos-api" :80 ─► pods :8080
                 │                                                  │
                 └─ remove o prefixo /orcamentos                     ├─ valida o login (JWT do portal)
                                                                    └─ banco Postgres "db" (só de vocês)
