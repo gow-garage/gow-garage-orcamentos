@@ -17,12 +17,12 @@ usando **GitOps**: vocês só dão `git push` — ninguém roda `kubectl`.
 
 | | |
 |---|---|
-| **Tela (pública)** | **https://academy.gowsolucoes.dev/orcamentos/** |
+| **Tela (pública)** | **https://garage.gowsolucoes.dev/orcamentos/** |
 | Tela (rede do escritório) | http://garage.172.17.1.45.nip.io/orcamentos/ |
-| API | `https://academy.gowsolucoes.dev/orcamentos/api/...` |
-| Swagger | https://academy.gowsolucoes.dev/orcamentos/swagger |
+| API | `https://garage.gowsolucoes.dev/orcamentos/api/...` |
+| Swagger | https://garage.gowsolucoes.dev/orcamentos/swagger |
 | Endereço **interno** (outros módulos chamam) | `http://gow-garage-orcamentos-api.orcamentos.svc` |
-| Login no portal | https://academy.gowsolucoes.dev/ — usuário `grupo3` |
+| Login no portal | https://garage.gowsolucoes.dev/ — usuário `grupo3` |
 | Argo CD (só escritório) | http://argocd.172.17.1.45.nip.io — usuário `orcamentos` |
 | Grafana (só escritório) | http://grafana.172.17.1.45.nip.io — sem login (somente leitura) |
 
@@ -56,7 +56,7 @@ Senhas: com a organização (papel ou mensagem direta).
   - [ ] descomentar `deployment.yaml` e `service.yaml` em `k8s/kustomization.yaml`;
   - [ ] `git add -A && git commit -m "primeiro deploy" && git push`;
   - [ ] Argo CD: Application **`orcamentos`** fica *Synced* e *Healthy* (até ~3 min);
-  - [ ] abrir **https://academy.gowsolucoes.dev/orcamentos/** — aparece "Módulo orcamentos" com as tabelas do banco.
+  - [ ] abrir **https://garage.gowsolucoes.dev/orcamentos/** — aparece "Módulo orcamentos" com as tabelas do banco.
 - [ ] **3. Código** — trocar `src/Api/Exemplo/` e `frontend/` pelo módulo de vocês.
       Cada push na `main` gera imagem nova e o Argo CD atualiza sozinho.
 - [ ] **4. Bônus Kubernetes** — escalar réplicas pelo Git; quebrar o deploy de propósito

@@ -68,7 +68,7 @@ Dica: no Explore, clique numa linha → os campos do JSON aparecem como colunas/
 
 Exposto em `/metrics` (anônimo) na porta `http` — o PodMonitor da plataforma coleta
 todo pod com `app.kubernetes.io/part-of: gow-garage`. Para ver o que sai:
-https://academy.gowsolucoes.dev/orcamentos/metrics
+https://garage.gowsolucoes.dev/orcamentos/metrics
 
 | Métrica | O que é |
 |---|---|
