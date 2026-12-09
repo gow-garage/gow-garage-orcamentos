@@ -44,11 +44,16 @@ const formItem = `
   </form>`
 
 export async function desenhar(el, { id }) {
+  // resposta que chega depois de o usuário trocar de tela não pode desenhar por cima da nova
+  const rota = location.hash
+  const saiu = () => location.hash !== rota
   el.innerHTML = '<div class="gg-carregando">carregando...</div>'
   let o
   try {
     o = await api(`api/orcamentos/${encodeURIComponent(id)}`)
+    if (saiu()) return
   } catch (erro) {
+    if (saiu()) return
     el.innerHTML = erro instanceof ErroApi && erro.status === 404
       ? '<div class="gg-vazio">Orçamento não encontrado. <a href="#/">Voltar ao quadro</a></div>'
       : `<p><a href="#/">← Quadro</a></p><div class="gg-alerta gg-alerta-erro">${mensagemErro(erro)}</div>`
@@ -80,8 +85,9 @@ export async function desenhar(el, { id }) {
     el.querySelectorAll('button').forEach((b) => (b.disabled = true))
     try {
       await chamada()
-      await desenhar(el, { id })
+      if (!saiu()) await desenhar(el, { id })
     } catch (erro) {
+      if (saiu()) return
       el.querySelector('#orc-alerta').innerHTML = `<div class="gg-alerta gg-alerta-erro">${mensagemErro(erro)}</div>`
       el.querySelectorAll('button').forEach((b) => (b.disabled = false))
     }
