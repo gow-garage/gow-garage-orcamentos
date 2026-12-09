@@ -33,7 +33,7 @@
 
 ---
 
-### Tarefa 0: Branch
+### Task 0: Branch
 
 - [ ] **Passo 1:** `git switch -c feat/telas-orcamentos` (na raiz do repo).
 - [ ] **Passo 2:** Commitar spec e plano:
@@ -45,7 +45,7 @@ git commit -m "docs: design e plano das telas de orçamentos"
 
 ---
 
-### Tarefa 1: API falsa (lógica pura + teste)
+### Task 1: API falsa (lógica pura + teste)
 
 **Files:**
 - Create: `frontend/api-falsa/orcamentos.js`
@@ -93,7 +93,7 @@ Rotas e regras (copiadas da spec):
 
 ---
 
-### Tarefa 2: Ligar a API falsa no Vite (`npm run dev:falso`)
+### Task 2: Ligar a API falsa no Vite (`npm run dev:falso`)
 
 **Files:**
 - Modify: `frontend/vite.config.js`
@@ -117,7 +117,7 @@ Rotas e regras (copiadas da spec):
 
 ---
 
-### Tarefa 3: Utilitários + roteador + página
+### Task 3: Utilitários + roteador + página
 
 **Files:**
 - Create: `frontend/src/util.js`
@@ -152,7 +152,7 @@ Rotas e regras (copiadas da spec):
 
 ---
 
-### Tarefa 4: Quadro (`#/`)
+### Task 4: Quadro (`#/`)
 
 **Files:**
 - Modify: `frontend/src/telas/quadro.js`
@@ -169,7 +169,7 @@ Rotas e regras (copiadas da spec):
 
 ---
 
-### Tarefa 5: Novo orçamento (`#/novo`)
+### Task 5: Novo orçamento (`#/novo`)
 
 **Files:**
 - Modify: `frontend/src/telas/novo.js`
@@ -184,7 +184,7 @@ Rotas e regras (copiadas da spec):
 
 ---
 
-### Tarefa 6: Tela do orçamento (`#/orcamentos/{id}`)
+### Task 6: Tela do orçamento (`#/orcamentos/{id}`)
 
 **Files:**
 - Modify: `frontend/src/telas/orcamento.js`
@@ -214,7 +214,7 @@ Rotas e regras (copiadas da spec):
 
 ---
 
-### Tarefa 7: Conferência final
+### Task 7: Conferência final
 
 - [ ] **Passo 1:** `cd frontend && npm test` → tudo PASS.
 - [ ] **Passo 2:** `npm run build` → sem erro; `grep -r "criarApiFalsa\|api-falsa" dist/` → vazio.
