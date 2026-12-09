@@ -7,13 +7,12 @@ namespace: orcamentos
 
 resources:
   - ingress.yaml        # PLATAFORMA — não alterar
-  # TODO (grupo): escrevam os manifestos e descomentem (gabarito em exemplos/):
-  # - deployment.yaml
-  # - service.yaml
+  - deployment.yaml
+  - service.yaml
 
 # Imagem da aplicação. No Deployment usem exatamente:  image: app
 # O GitHub Actions troca o newTag a cada build (GitOps) — NÃO editar à mão.
 images:
   - name: app
     newName: ghcr.io/gow-garage/gow-garage-orcamentos
-    newTag: d6d59bd6da9684c7927545946aa0845a14e3e276
+    newTag: 0c1f44c454ac0bdbfc0f08e2b9cd3c4ac726fd8d
