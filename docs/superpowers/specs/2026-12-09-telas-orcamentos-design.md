@@ -73,7 +73,7 @@ O GOW-GARAGE.md não mostra os corpos; estes são os nomes que **a API C# també
 | `POST api/orcamentos` | `{clienteNome, clienteTelefone, placa, veiculo}` | `201` + Orcamento (usa só o `id`) |
 | `POST api/orcamentos/{id}/itens` | `{tipo, refId: null, descricao, quantidade, valorUnitario}` | qualquer 2xx (tela recarrega) |
 | `DELETE api/orcamentos/{id}/itens/{itemId}` | — | `204` |
-| `POST api/orcamentos/{id}/aprovar` | — | qualquer 2xx |
+| `POST api/orcamentos/{id}/aprovar` | — | `{orcamento, aviso}` — `aviso` (ex.: "Lançar no financeiro: ...") aparece na tela |
 | `POST api/orcamentos/{id}/status` | `{status}` | qualquer 2xx; `409` se a transição não vale |
 
 **Depois de toda ação a tela faz `GET api/orcamentos/{id}` de novo** — assim ela não
@@ -217,3 +217,23 @@ Novo orçamento
 - Nomes internos de funções e a divisão exata de helpers entre arquivos.
 - Conteúdo dos dados falsos (nomes, placas, veículos realistas de oficina).
 - Detalhes finos de CSS das colunas (largura ~260 px é um bom começo).
+
+## Adendo (2026-12-09): busca em Peças e Serviços, placa e telefone
+
+Pedidos do usuário depois da primeira versão: usar as APIs de Peças e de Serviços para preencher o item,
+validar o formato da placa e pôr máscara no telefone.
+
+- **API (C#)** — no grupo de leitura de `OrcamentosEndpoints.cs`:
+  `GET /api/orcamentos/buscar-peca?busca=` → `GET pecas: api/pecas?busca=&tamanho=10`, itens `{id, codigo, nome, precoVenda, quantidade}`;
+  `GET /api/orcamentos/buscar-servico?busca=` → `GET servicos: api/servicos?busca=&tamanho=10` (só ativos), itens `{id, nome, categoria, tempoEstimadoMin, valor}`.
+  Via `OutrosModulos` (timeout 3 s, repassa o token). Sempre 200 `{ itens, aviso }`; busca com menos de 2 letras → `itens: []`;
+  módulo fora → `itens: []` + `aviso: "Peças fora do ar — digite o item."` (ou "Serviços ...").
+- **Tela** — no "Incluir item", digitar 2+ letras na descrição busca (espera de 300 ms) no catálogo do tipo escolhido e lista até 10.
+  Clicar preenche descrição, valor (`precoVenda` ou `valor`) e `refId`; o valor continua editável; editar a descrição
+  ou trocar o tipo apaga o `refId`. Aviso e "nenhum encontrado" aparecem no formulário; digitar à mão continua valendo.
+- **Placa** — padrão antigo `ABC1234` ou Mercosul `ABC1D23`; espaços e hífen são removidos. A tela avisa ao sair do campo e
+  não envia; a API valida também (400 `errors.placa`). Na API a placa continua opcional (como já era na main); na tela, obrigatória.
+- **Telefone** — máscara enquanto digita: `(11) 98888-0000` (celular: começa com 9) ou `(11) 3333-4444`; colar com `+55` remove o código do país.
+- **API falsa** — as duas rotas de busca com catálogos pequenos, e a mesma validação de placa.
+- Descartado: chamar `/pecas/api/...` direto do navegador (foge do INTEGRACAO.md e não funciona no `npm run dev`).
+- Fora: filtro por veículo (o orçamento guarda o veículo como texto, não `veiculoId`), baixa de estoque ao aprovar.

@@ -1,6 +1,7 @@
 // Módulo Orçamentos e OS (GOW-GARAGE.md §3).
 using System.Security.Claims;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Api.Plataforma;
 using Dapper;
 using Npgsql;
@@ -15,8 +16,16 @@ public record NovoOrcamento(string? ClienteNome, string? ClienteTelefone, string
 public record NovoItem(string? Tipo, int? RefId, string? Descricao, decimal Quantidade, decimal ValorUnitario);
 public record NovoStatus(string? Status);
 
+// Só os campos das listas de GET /api/pecas e /api/servicos que a tela usa (INTEGRACAO.md).
+// Não chamar de Pagina<T>: campo com o nome do tipo não compila (CS0542).
+public record PecaResumo(int Id, string Codigo, string Nome, decimal PrecoVenda, int Quantidade);
+public record ServicoResumo(int Id, string Nome, string? Categoria, int TempoEstimadoMin, decimal Valor);
+public record Paginado<T>(List<T> Itens, int Pagina, int Tamanho, int Total);
+
 public static class OrcamentosEndpoints
 {
+    private static readonly Regex PlacaValida = new(@"^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$", RegexOptions.Compiled);
+
     private const string Colunas =
         "id, cliente_nome, cliente_telefone, placa, veiculo, status, total, criado_em, criado_por";
 
@@ -51,6 +60,12 @@ public static class OrcamentosEndpoints
             return Results.Ok(new { itens, pagina, tamanho, total });
         });
 
+        // Busca em Peças / Serviços para preencher o item. Nunca falha: módulo fora → lista vazia + aviso.
+        leitura.MapGet("/buscar-peca", (string? busca, OutrosModulos outros) =>
+            BuscarNoModulo<PecaResumo>(outros, "pecas", "api/pecas", busca, "Peças fora do ar — digite o item."));
+        leitura.MapGet("/buscar-servico", (string? busca, OutrosModulos outros) =>
+            BuscarNoModulo<ServicoResumo>(outros, "servicos", "api/servicos", busca, "Serviços fora do ar — digite o item."));
+
         // O Financeiro usa clienteNome, total, status, placa e veiculo daqui ("buscar do orçamento").
         leitura.MapGet("/{id:int}", async (int id, NpgsqlDataSource db) =>
         {
@@ -69,14 +84,21 @@ public static class OrcamentosEndpoints
 
         escrita.MapPost("/", async (NovoOrcamento novo, NpgsqlDataSource db, ClaimsPrincipal user) =>
         {
-            if (string.IsNullOrWhiteSpace(novo.ClienteNome))
-                return Results.ValidationProblem(new Dictionary<string, string[]> { ["clienteNome"] = ["obrigatório"] });
+            var erros = new Dictionary<string, string[]>();
+            if (string.IsNullOrWhiteSpace(novo.ClienteNome)) erros["clienteNome"] = ["obrigatório"];
+            // placa opcional; se vier, padrão antigo (ABC1234) ou Mercosul (ABC1D23), sem espaço/hífen
+            var placa = string.IsNullOrWhiteSpace(novo.Placa)
+                ? null
+                : Regex.Replace(novo.Placa, @"[\s-]+", "").ToUpperInvariant();
+            if (placa is not null && !PlacaValida.IsMatch(placa))
+                erros["placa"] = ["formato inválido (ABC1234 ou ABC1D23)"];
+            if (erros.Count > 0) return Results.ValidationProblem(erros);
 
             await using var c = await db.OpenConnectionAsync();
             var o = await c.QuerySingleAsync<Orcamento>(
                 "insert into orcamentos (cliente_nome, cliente_telefone, placa, veiculo, criado_por) " +
-                $"values (@ClienteNome, @ClienteTelefone, upper(@Placa), @Veiculo, @login) returning {Colunas}",
-                new { ClienteNome = novo.ClienteNome.Trim(), novo.ClienteTelefone, novo.Placa, novo.Veiculo,
+                $"values (@ClienteNome, @ClienteTelefone, @placa, @Veiculo, @login) returning {Colunas}",
+                new { ClienteNome = novo.ClienteNome!.Trim(), novo.ClienteTelefone, placa, novo.Veiculo,
                       login = user.Identity?.Name });
             return Results.Created($"/api/orcamentos/{o.Id}", o);
         });
@@ -166,6 +188,18 @@ public static class OrcamentosEndpoints
                 : Results.Problem(title: "Transição inválida",
                     detail: $"Orçamento {id} está '{atual.Status}'; para '{novo.Status}' precisa estar '{de}'.", statusCode: 409);
         });
+    }
+
+    private static async Task<IResult> BuscarNoModulo<T>(OutrosModulos outros, string modulo, string caminho,
+        string? busca, string avisoFora)
+    {
+        busca = busca?.Trim();
+        if (busca is null || busca.Length < 2)
+            return Results.Ok(new { itens = Array.Empty<T>(), aviso = (string?)null });
+        var r = await outros.GetAsync<Paginado<T>>(modulo, $"{caminho}?busca={Uri.EscapeDataString(busca)}&tamanho=10");
+        return r.Ok && r.Dados is not null
+            ? Results.Ok(new { itens = r.Dados.Itens, aviso = (string?)null })
+            : Results.Ok(new { itens = Array.Empty<T>(), aviso = avisoFora });
     }
 
     private static Task<Orcamento?> Buscar(NpgsqlConnection c, int id) =>
