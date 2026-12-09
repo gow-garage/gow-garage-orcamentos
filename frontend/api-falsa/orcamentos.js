@@ -103,7 +103,8 @@ export function criarApiFalsa(orcamentos = semente()) {
     if (o.status !== 'rascunho') return problema(409, 'Transição inválida', { detail: `${o.status} → aprovado não vale.` })
     if (!o.itens.length) return problema(409, 'Orçamento sem itens', { detail: 'Inclua ao menos um item antes de aprovar.' })
     o.status = 'aprovado'
-    return ok(resumo(o))
+    // a API real devolve o aviso quando não consegue lançar no Financeiro
+    return ok({ orcamento: resumo(o), aviso: null })
   }
 
   function mudarStatus(o, c = {}) {

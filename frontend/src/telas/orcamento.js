@@ -84,8 +84,12 @@ export async function desenhar(el, { id }) {
   async function agir(chamada) {
     el.querySelectorAll('button').forEach((b) => (b.disabled = true))
     try {
-      await chamada()
-      if (!saiu()) await desenhar(el, { id })
+      const r = await chamada()
+      if (saiu()) return
+      await desenhar(el, { id })
+      // ex.: aprovar com o Financeiro fora → "Lançar no financeiro: ..." (a ação valeu, mas falta algo à mão)
+      if (r?.aviso && !saiu())
+        el.querySelector('#orc-alerta')?.insertAdjacentHTML('beforeend', `<div class="gg-alerta">${esc(r.aviso)}</div>`)
     } catch (erro) {
       if (saiu()) return
       el.querySelector('#orc-alerta').innerHTML = `<div class="gg-alerta gg-alerta-erro">${mensagemErro(erro)}</div>`

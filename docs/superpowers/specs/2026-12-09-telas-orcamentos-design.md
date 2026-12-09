@@ -73,7 +73,7 @@ O GOW-GARAGE.md não mostra os corpos; estes são os nomes que **a API C# també
 | `POST api/orcamentos` | `{clienteNome, clienteTelefone, placa, veiculo}` | `201` + Orcamento (usa só o `id`) |
 | `POST api/orcamentos/{id}/itens` | `{tipo, refId: null, descricao, quantidade, valorUnitario}` | qualquer 2xx (tela recarrega) |
 | `DELETE api/orcamentos/{id}/itens/{itemId}` | — | `204` |
-| `POST api/orcamentos/{id}/aprovar` | — | qualquer 2xx |
+| `POST api/orcamentos/{id}/aprovar` | — | `{orcamento, aviso}` — `aviso` (ex.: "Lançar no financeiro: ...") aparece na tela |
 | `POST api/orcamentos/{id}/status` | `{status}` | qualquer 2xx; `409` se a transição não vale |
 
 **Depois de toda ação a tela faz `GET api/orcamentos/{id}` de novo** — assim ela não

@@ -69,7 +69,11 @@ test('aprovar sem itens dá 409', () => {
 test('percorre o fluxo inteiro', () => {
   const api = criarApiFalsa([])
   const o = comItem(api)
-  assert.equal(api.tratar('POST', `/api/orcamentos/${o.id}/aprovar`).status, 200)
+  const aprovado = api.tratar('POST', `/api/orcamentos/${o.id}/aprovar`)
+  assert.equal(aprovado.status, 200)
+  // mesmo formato da API real: { orcamento, aviso }
+  assert.equal(aprovado.corpo.orcamento.status, 'aprovado')
+  assert.equal(aprovado.corpo.aviso, null)
   for (const status of ['em_execucao', 'pronto', 'entregue']) {
     const r = api.tratar('POST', `/api/orcamentos/${o.id}/status`, { status })
     assert.equal(r.status, 200)
