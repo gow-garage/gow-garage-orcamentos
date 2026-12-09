@@ -15,4 +15,4 @@ resources:
 images:
   - name: app
     newName: ghcr.io/gow-garage/gow-garage-orcamentos
-    newTag: 7cca46898215698827c1dfc4a4d2afc70f85842f
+    newTag: 0c1f44c454ac0bdbfc0f08e2b9cd3c4ac726fd8d
