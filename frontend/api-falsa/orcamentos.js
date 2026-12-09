@@ -9,6 +9,26 @@ const TRANSICOES = {
   pronto: ['entregue'],
 }
 
+// catálogo do "módulo Peças" falso (mesmo formato da lista de /api/pecas)
+const PECAS = [
+  { id: 1, codigo: 'FLT-OLEO-0001', nome: 'Filtro de óleo', precoVenda: 25.9, quantidade: 40 },
+  { id: 2, codigo: 'FLT-AR-0002', nome: 'Filtro de ar', precoVenda: 39.9, quantidade: 18 },
+  { id: 3, codigo: 'FLT-COMB-0003', nome: 'Filtro de combustível', precoVenda: 32.5, quantidade: 2 },
+  { id: 4, codigo: 'OLEO-5W30-0004', nome: 'Óleo 5W30 (litro)', precoVenda: 42.5, quantidade: 120 },
+  { id: 5, codigo: 'FREIO-PAST-0005', nome: 'Pastilha de freio dianteira', precoVenda: 189.9, quantidade: 6 },
+  { id: 6, codigo: 'BAT-60AH-0006', nome: 'Bateria 60Ah', precoVenda: 489, quantidade: 0 },
+  { id: 7, codigo: 'CORR-DENT-0007', nome: 'Correia dentada', precoVenda: 230, quantidade: 5 },
+]
+
+// catálogo do "módulo Serviços" falso (campos que a nossa API repassa de /api/servicos)
+const SERVICOS = [
+  { id: 1, nome: 'Troca de óleo', categoria: 'Manutenção', tempoEstimadoMin: 30, valor: 60 },
+  { id: 2, nome: 'Troca de pastilhas', categoria: 'Freios', tempoEstimadoMin: 60, valor: 120 },
+  { id: 3, nome: 'Troca de correia dentada', categoria: 'Motor', tempoEstimadoMin: 180, valor: 350 },
+  { id: 4, nome: 'Alinhamento e balanceamento', categoria: 'Suspensão', tempoEstimadoMin: 50, valor: 150 },
+  { id: 5, nome: 'Diagnóstico elétrico', categoria: 'Elétrica', tempoEstimadoMin: 40, valor: 90 },
+]
+
 const problema = (status, title, extra = {}) => ({ status, corpo: { title, status, ...extra } })
 const naoEncontrado = () => problema(404, 'Não encontrado')
 const validacao = (errors) => problema(400, 'Dados inválidos', { errors })
@@ -65,11 +85,13 @@ export function criarApiFalsa(orcamentos = semente()) {
   function criar(c = {}) {
     const errors = {}
     if (!String(c.clienteNome ?? '').trim()) errors.clienteNome = ['obrigatório']
-    if (!String(c.placa ?? '').trim()) errors.placa = ['obrigatório']
+    const placa = String(c.placa ?? '').replace(/[\s-]+/g, '').toUpperCase()
+    if (!placa) errors.placa = ['obrigatório']
+    else if (!/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(placa)) errors.placa = ['formato inválido (ABC1234 ou ABC1D23)']
     if (Object.keys(errors).length) return validacao(errors)
     const o = {
       id: proxOrc++, clienteNome: c.clienteNome.trim(), clienteTelefone: c.clienteTelefone ?? '',
-      placa: c.placa.trim(), veiculo: c.veiculo ?? '', status: 'rascunho', total: 0,
+      placa, veiculo: c.veiculo ?? '', status: 'rascunho', total: 0,
       criadoEm: new Date().toISOString(), criadoPor: 'dev', itens: [],
     }
     banco.push(o)
@@ -114,10 +136,20 @@ export function criarApiFalsa(orcamentos = semente()) {
     return ok(resumo(o))
   }
 
+  // imita /buscar-peca e /buscar-servico: menos de 2 letras → lista vazia; até 10 resultados
+  function buscar(catalogo, campos, q) {
+    const busca = (q.get('busca') || '').trim().toLowerCase()
+    const itens = busca.length < 2 ? [] :
+      catalogo.filter((x) => campos.map((c) => x[c]).join(' ').toLowerCase().includes(busca)).slice(0, 10)
+    return ok({ itens, aviso: null })
+  }
+
   function tratar(metodo, url, corpo) {
     const u = new URL(url, 'http://x')
     const p = u.pathname.replace(/\/+$/, '').split('/').slice(1) // ['api','orcamentos',id,acao,itemId]
     if (p[0] !== 'api' || p[1] !== 'orcamentos') return naoEncontrado()
+    if (metodo === 'GET' && p.length === 3 && p[2] === 'buscar-peca') return buscar(PECAS, ['nome', 'codigo'], u.searchParams)
+    if (metodo === 'GET' && p.length === 3 && p[2] === 'buscar-servico') return buscar(SERVICOS, ['nome', 'categoria'], u.searchParams)
     const rota = `${metodo} ${p.slice(3).join('/')}`
     if (p.length === 2) {
       if (metodo === 'GET') return listar(u.searchParams)

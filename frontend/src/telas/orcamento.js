@@ -35,13 +35,81 @@ const formItem = `
     <div class="gg-campo"><label for="item-tipo">Tipo</label>
       <select id="item-tipo" name="tipo"><option value="peca">Peça</option><option value="servico">Serviço</option></select></div>
     <div class="gg-campo"><label for="item-descricao">Descrição</label>
-      <input id="item-descricao" name="descricao" required autocomplete="off" /></div>
+      <input id="item-descricao" name="descricao" required autocomplete="off" />
+      <small>Digite 2 letras para buscar no catálogo de peças ou serviços</small></div>
     <div class="gg-campo"><label for="item-quantidade">Quantidade</label>
       <input id="item-quantidade" name="quantidade" type="number" min="1" step="1" value="1" required /></div>
     <div class="gg-campo"><label for="item-valor">Valor unitário (R$)</label>
       <input id="item-valor" name="valorUnitario" type="number" min="0" step="0.01" required /></div>
+    <input type="hidden" name="refId" />
+    <div class="gg-largo item-sugestoes" id="item-sugestoes" aria-live="polite"></div>
     <div class="gg-acoes"><button class="gg-btn gg-btn-primario" type="submit">Incluir</button></div>
   </form>`
+
+// Busca no módulo Peças ou Serviços (via nossa API), conforme o tipo do item
+const BUSCA = {
+  peca: {
+    rota: 'buscar-peca',
+    rotulo: (p) => `${esc(p.codigo)} — ${esc(p.nome)} · ${dinheiro(p.precoVenda)} · estoque ${esc(p.quantidade)}`,
+    valor: (p) => p.precoVenda,
+    nada: 'Nenhuma peça encontrada — pode digitar o item.',
+  },
+  servico: {
+    rota: 'buscar-servico',
+    rotulo: (s) => `${esc(s.nome)}${s.categoria ? ` · ${esc(s.categoria)}` : ''} · ${esc(s.tempoEstimadoMin)} min · ${dinheiro(s.valor)}`,
+    valor: (s) => s.valor,
+    nada: 'Nenhum serviço encontrado — pode digitar o item.',
+  },
+}
+
+// Digitar 2+ letras na descrição busca; escolher preenche descrição, valor e refId.
+function buscaNoCatalogo(form) {
+  const sug = form.querySelector('#item-sugestoes')
+  let achados = []
+  let tipoAchados
+  let espera
+  let pedido = 0
+  const limpar = () => { sug.innerHTML = ''; achados = [] }
+
+  const buscar = () => {
+    form.refId.value = '' // texto ou tipo mudou: não é mais o item escolhido
+    clearTimeout(espera)
+    const busca = form.descricao.value.trim()
+    const tipo = form.tipo.value
+    const b = BUSCA[tipo]
+    pedido++ // invalida respostas de buscas anteriores
+    if (!b || busca.length < 2) return limpar()
+    espera = setTimeout(async () => {
+      const meu = ++pedido // só a resposta da última busca desenha
+      try {
+        const r = await api(`api/orcamentos/${b.rota}?busca=${encodeURIComponent(busca)}`)
+        if (meu !== pedido) return
+        achados = r.itens
+        tipoAchados = tipo
+        sug.innerHTML =
+          (r.aviso ? `<div class="gg-alerta">${esc(r.aviso)}</div>` : '') +
+          achados.map((x, i) => `
+            <button type="button" class="gg-btn gg-btn-secundario gg-btn-pequeno" data-indice="${i}">${b.rotulo(x)}</button>`).join('') +
+          (!r.aviso && !achados.length ? `<p class="gg-texto-suave">${b.nada}</p>` : '')
+      } catch (erro) {
+        if (meu === pedido) sug.innerHTML = `<div class="gg-alerta gg-alerta-erro">${mensagemErro(erro)}</div>`
+      }
+    }, 300)
+  }
+
+  form.descricao.addEventListener('input', buscar)
+  form.tipo.addEventListener('change', buscar)
+
+  sug.addEventListener('click', (ev) => {
+    const x = achados[ev.target.closest('[data-indice]')?.dataset.indice]
+    if (!x) return
+    form.descricao.value = x.nome
+    form.valorUnitario.value = BUSCA[tipoAchados].valor(x)
+    form.refId.value = x.id
+    limpar()
+    form.quantidade.focus()
+  })
+}
 
 export async function desenhar(el, { id }) {
   // resposta que chega depois de o usuário trocar de tela não pode desenhar por cima da nova
@@ -107,14 +175,16 @@ export async function desenhar(el, { id }) {
     agir(() => api(`${base}/status`, { method: 'POST', body: { status: PROXIMO[o.status].status } })))
   el.querySelectorAll('[data-remover]').forEach((b) =>
     b.addEventListener('click', () => agir(() => api(`${base}/itens/${b.dataset.remover}`, { method: 'DELETE' }))))
-  el.querySelector('#form-item')?.addEventListener('submit', (ev) => {
+  const formEl = el.querySelector('#form-item')
+  if (formEl) buscaNoCatalogo(formEl)
+  formEl?.addEventListener('submit', (ev) => {
     ev.preventDefault()
     const f = new FormData(ev.target)
     agir(() => api(`${base}/itens`, {
       method: 'POST',
       body: {
         tipo: f.get('tipo'),
-        refId: null,
+        refId: f.get('refId') ? Number(f.get('refId')) : null,
         descricao: f.get('descricao').trim(),
         quantidade: Number(f.get('quantidade')),
         valorUnitario: Number(f.get('valorUnitario')),

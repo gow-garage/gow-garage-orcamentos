@@ -28,6 +28,14 @@ test('valida POST de orçamento', () => {
   assert.ok(r.corpo.errors.placa)
 })
 
+test('valida formato da placa (antigo ou Mercosul)', () => {
+  const api = criarApiFalsa([])
+  const r = api.tratar('POST', '/api/orcamentos', { clienteNome: 'Ana', placa: 'AB-12' })
+  assert.equal(r.status, 400)
+  assert.ok(r.corpo.errors.placa)
+  assert.equal(api.tratar('POST', '/api/orcamentos', { clienteNome: 'Ana', placa: 'abc-1234' }).corpo.placa, 'ABC1234')
+})
+
 test('soma itens sem erro de arredondamento', () => {
   const api = criarApiFalsa([])
   const o = novo(api)
@@ -115,6 +123,40 @@ test('lista filtra por status e conta', () => {
   assert.equal(r.corpo.total, r.corpo.itens.length)
   const todos = api.tratar('GET', '/api/orcamentos?tamanho=100').corpo
   assert.equal(new Set(todos.itens.map((o) => o.status)).size, 6)
+})
+
+test('buscar-peca acha por nome ou código, no formato do módulo Peças', () => {
+  const api = criarApiFalsa([])
+  const r = api.tratar('GET', '/api/orcamentos/buscar-peca?busca=filtro')
+  assert.equal(r.status, 200)
+  assert.equal(r.corpo.aviso, null)
+  assert.ok(r.corpo.itens.length > 0)
+  for (const p of r.corpo.itens) {
+    assert.match(`${p.nome} ${p.codigo}`, /filtro/i)
+    assert.deepEqual(Object.keys(p).sort(), ['codigo', 'id', 'nome', 'precoVenda', 'quantidade'])
+  }
+  assert.ok(api.tratar('GET', '/api/orcamentos/buscar-peca?busca=FLT').corpo.itens.length > 0)
+})
+
+test('buscar-servico acha por nome ou categoria, no formato do módulo Serviços', () => {
+  const api = criarApiFalsa([])
+  const r = api.tratar('GET', '/api/orcamentos/buscar-servico?busca=troca')
+  assert.equal(r.status, 200)
+  assert.equal(r.corpo.aviso, null)
+  assert.ok(r.corpo.itens.length > 0)
+  for (const s of r.corpo.itens) {
+    assert.match(`${s.nome} ${s.categoria}`, /troca/i)
+    assert.deepEqual(Object.keys(s).sort(), ['categoria', 'id', 'nome', 'tempoEstimadoMin', 'valor'])
+  }
+  assert.ok(api.tratar('GET', '/api/orcamentos/buscar-servico?busca=freios').corpo.itens.length > 0)
+})
+
+test('buscas com menos de 2 letras devolvem lista vazia', () => {
+  for (const rota of ['buscar-peca', 'buscar-servico']) {
+    const r = criarApiFalsa([]).tratar('GET', `/api/orcamentos/${rota}?busca=f`)
+    assert.equal(r.status, 200)
+    assert.deepEqual(r.corpo.itens, [])
+  }
 })
 
 test('devolve cópias, não o estado interno', () => {

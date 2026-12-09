@@ -31,6 +31,18 @@
 .quadro-card:focus-visible {
   border-color: var(--gg-amarelo);
 }
+/* Sugestões de peças no "Incluir item" */
+.item-sugestoes:empty {
+  display: none;
+}
+.item-sugestoes .gg-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-top: 6px;
+  text-transform: none; /* nome de peça/serviço legível, não em CAIXA ALTA */
+}
+
 .quadro .gg-vazio {
   padding: 16px 8px;
 }
