@@ -42,6 +42,12 @@ npm install
 npm run dev                  # http://localhost:5173
 ```
 
+### Front sem API (API falsa)
+
+`npm run dev:falso` (em `frontend/`) sobe o front com uma API falsa de orçamentos em memória
+(`frontend/api-falsa/`) — sem Docker, sem banco. Os dados somem ao reiniciar. Só precisa do
+token de dev do passo 2. `npm test` roda os testes da API falsa e dos utilitários.
+
 - **Swagger:** http://localhost:8080/swagger → botão **Authorize** → cole o token.
 - Salvou um `.cs`? O `dotnet watch` recompila sozinho (veja o terminal do compose).
 - Salvou algo no `frontend/`? O Vite atualiza o navegador.

@@ -1,26 +1,20 @@
 import './token-dev.js' // primeiro: token de dev (só no npm run dev)
-import { api, usuario } from 'gow-garage-ui'
+import 'gow-garage-ui' // registra o <gow-garage-shell> e injeta o CSS gg-*
 import './estilo.css'
+import * as quadro from './telas/quadro.js'
+import * as novo from './telas/novo.js'
+import * as orcamento from './telas/orcamento.js'
 
-// Chamadas SEMPRE relativas: api('api/...') vira /orcamentos/api/... no cluster
-// e /api/... no npm run dev (proxy para a API local). O token vai junto.
-const $ = (id) => document.getElementById(id)
-
-const u = usuario()
-$('usuario').textContent = u ? `${u.nome} (${u.usuario}) — ${u.role}` : 'não logado'
-
-try {
-  const dados = await api('api/exemplo')
-  $('tabelas').className = ''
-  $('tabelas').innerHTML = `
-    <table class="gg-tabela">
-      <thead><tr><th>Tabela</th><th class="gg-num">Linhas</th></tr></thead>
-      <tbody>${dados.tabelas
-        .map((t) => `<tr><td>${t.tabela}</td><td class="gg-num">${t.linhas}</td></tr>`)
-        .join('')}</tbody>
-    </table>
-    <p class="gg-texto-suave">pod: ${dados.pod}</p>`
-} catch (erro) {
-  $('tabelas').textContent = ''
-  $('erro').innerHTML = `<div class="gg-alerta gg-alerta-erro">Erro ao chamar a API: ${erro.message}</div>`
+// Rotas por #hash: #/ quadro · #/novo · #/orcamentos/{id}
+function rotear() {
+  const caminho = location.hash.replace(/^#/, '') || '/'
+  const el = document.getElementById('tela')
+  const m = caminho.match(/^\/orcamentos\/([^/]+)$/)
+  if (caminho === '/') return quadro.desenhar(el, {})
+  if (caminho === '/novo') return novo.desenhar(el, {})
+  if (m) return orcamento.desenhar(el, { id: m[1] })
+  location.hash = '#/'
 }
+
+addEventListener('hashchange', rotear)
+rotear()

@@ -1,1 +1,36 @@
 /* CSS do módulo (o visual base vem da gow-garage-ui: classes gg-*) */
+
+/* Quadro: uma coluna por status, lado a lado, rolando na horizontal */
+.quadro {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 260px;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  align-items: start;
+}
+.quadro-coluna {
+  background: rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
+  padding: 12px;
+}
+.quadro-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+.quadro-card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+.quadro-card:hover,
+.quadro-card:focus-visible {
+  border-color: var(--gg-amarelo);
+}
+.quadro .gg-vazio {
+  padding: 16px 8px;
+}
